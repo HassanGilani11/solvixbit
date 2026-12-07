@@ -38,6 +38,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pathname = usePathname() || '/';
   const isHome = pathname === '/';
+  // Dark or light glass, from whatever section is under the bar ([data-nav-tone]).
+  const [onDark, setOnDark] = useState(isHome);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -77,12 +79,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     let lastY = window.scrollY;
     let ticking = false;
+    const readTone = () => {
+      const probeY = 40;
+      const els = document.elementsFromPoint(window.innerWidth / 2, probeY);
+      const under = els.find((el) => !headerRef.current?.contains(el));
+      const toned = under?.closest<HTMLElement>('[data-nav-tone]');
+      setOnDark(toned?.dataset.navTone === 'dark');
+    };
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
         const y = window.scrollY;
         setScrolled(y > 8);
+        readTone();
         if (Math.abs(y - lastY) > 6) {
           setHidden(y > lastY && y > 160);
           lastY = y;
@@ -92,8 +102,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    // Re-read after the new route's content has painted.
+    const t = window.setTimeout(readTone, 60);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(t);
+    };
+  }, [pathname]);
 
   // Refraction is only enabled where backdrop-filter accepts an SVG filter (Chromium).
   useEffect(() => {
@@ -185,7 +200,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       ref={headerRef}
       className={cn(
         'sb-navbar sb-glass-nav sb-liquid',
-        isHome && 'sb-liquid--dark',
+        onDark && 'sb-liquid--dark',
         scrolled && 'is-scrolled',
         hidden && !mobileOpen && !activeDropdown && 'is-hidden',
         mobileOpen && 'is-open',
@@ -211,7 +226,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               alignItems: 'center',
             }}
           >
-            <Logo height={48} className="sb-navbar__logo" theme={isHome ? 'dark' : 'light'} />
+            <Logo height={48} className="sb-navbar__logo" theme={onDark ? 'dark' : 'light'} />
           </Link>
 
           {/* Desktop Navigation with Dropdowns */}
@@ -694,202 +709,122 @@ const defaultFooterColumns: FooterColumn[] = [
 
 export const Footer: React.FC<FooterProps> = ({
   brandName = 'SOLVIXBIT',
-  tagline = 'Technology That Solves.',
   columns,
   copyrightYear = 2026,
   className,
 }) => {
   const activeColumns = columns && columns.length > 0 ? columns : defaultFooterColumns;
 
-  return (
-    <footer className={cn('sb-footer', className)}>
-      <Container>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: 'clamp(2rem, 5vw, 4rem)',
-            alignItems: 'start',
-          }}
-        >
-          {/* Brand Intro Column */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '340px' }}>
-            <Link href="/" style={{ textDecoration: 'none', display: 'inline-block' }}>
-              <Logo height={55} theme="dark" />
-            </Link>
-            <p style={{ color: '#9CA3AF', fontSize: '0.875rem', lineHeight: 1.6, margin: 0 }}>
-              Creative technology & engineering partner. We build bespoke digital products, AI workflows, and high-performance web systems that solve real business problems.
-            </p>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 12px',
-                backgroundColor: '#111827',
-                border: '1px solid #1F2937',
-                borderRadius: '999px',
-                width: 'fit-content',
-                marginTop: '4px',
-              }}
-            >
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#02C415', display: 'inline-block' }} />
-              <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-family-mono)', color: '#E5E7EB', fontWeight: 500 }}>
-                Available for Project Bookings
-              </span>
-            </div>
+  const toTop = () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  };
 
-            {/* LinkedIn Company Page Link */}
-            <div style={{ marginTop: '2px' }}>
+  return (
+    <footer className={cn('sb-footer sx-foot', className)} data-nav-tone="dark">
+      <div className="sx-wrap">
+        {/* Lead row: brand + direct line */}
+        <div className="sx-foot__lead">
+          <div className="sx-foot__brand">
+            <Link href="/" aria-label="SOLVIXBIT home" className="sx-foot__logo">
+              <Logo height={52} theme="dark" />
+            </Link>
+            <p className="sx-foot__about">
+              Creative technology &amp; engineering partner. We build bespoke digital products, AI workflows, and high-performance web systems that solve real business problems.
+            </p>
+            <p className="sx-foot__status sx-mono">
+              <span className="sx-dot" aria-hidden="true" /> Available for Project Bookings
+            </p>
+          </div>
+
+          <div className="sx-foot__direct">
+            <p className="sx-foot__ask">Have a project in mind?</p>
+            <a href="mailto:hello@solvixbit.com" className="sx-foot__mail">
+              <span className="sx-foot__mailtext">hello@solvixbit.com</span>
+              <span className="sx-foot__mailgo" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 16 16" focusable="false">
+                  <path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </a>
+            <div className="sx-foot__actions">
+              <Link href="/start-a-project" className="sx-btn sx-btn--primary">
+                <span className="sx-btn__dot" aria-hidden="true" />
+                Start a Project
+              </Link>
               <a
                 href="https://www.linkedin.com/company/solvixbit/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Connect on LinkedIn: SOLVIXBIT company page (opens in a new tab)"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '9px 16px',
-                  backgroundColor: '#111827',
-                  border: '1px solid #1F2937',
-                  borderRadius: '10px',
-                  color: '#E5E7EB',
-                  textDecoration: 'none',
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  transition: 'all 200ms ease',
-                  width: 'fit-content',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = '#598BFF';
-                  e.currentTarget.style.backgroundColor = '#161F33';
-                  e.currentTarget.style.color = '#FFFFFF';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = '#1F2937';
-                  e.currentTarget.style.backgroundColor = '#111827';
-                  e.currentTarget.style.color = '#E5E7EB';
-                  e.currentTarget.style.transform = 'none';
-                }}
+                className="sx-foot__social"
               >
-                <span style={{ color: '#598BFF', display: 'flex', alignItems: 'center' }}>
-                  <LinkedInIcon size={16} />
-                </span>
+                <LinkedInIcon size={16} />
                 <span>Connect on LinkedIn</span>
-                <span style={{ color: '#9CA3AF', fontSize: '0.75rem' }}>↗</span>
               </a>
             </div>
           </div>
-
-          {/* Structured Link Columns */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-              gap: 'clamp(1.5rem, 3vw, 2.5rem)',
-              gridColumn: 'span 2',
-            }}
-          >
-            {activeColumns.map((col) => (
-              <div key={col.title}>
-                <div className="sb-footer__title">{col.title}</div>
-                <ul
-                  style={{
-                    listStyle: 'none',
-                    padding: 0,
-                    margin: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                  }}
-                >
-                  {col.links.map((link) => {
-                    const isExternal = link.href.startsWith('http') || link.href.startsWith('mailto:');
-                    return (
-                      <li key={`${link.label}-${link.href}`}>
-                        {isExternal ? (
-                          <a href={link.href} className="sb-footer__link">
-                            {link.label}
-                          </a>
-                        ) : (
-                          <Link href={link.href} className="sb-footer__link">
-                            {link.label}
-                          </Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div
-          style={{
-            borderTop: '1px solid #1F2937',
-            marginTop: 'clamp(2.5rem, 5vw, 4rem)',
-            paddingTop: 'var(--space-6)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 'var(--space-4)',
-            fontSize: 'var(--font-size-xs)',
-            color: '#6B7280',
-          }}
-        >
-          <div>
+        {/* Link columns */}
+        <nav className="sx-foot__cols" aria-label="Footer">
+          {activeColumns.map((col) => (
+            <div key={col.title} className="sx-foot__col">
+              <p className="sx-foot__title sx-mono">{col.title}</p>
+              <ul>
+                {col.links.map((link) => {
+                  const isExternal = link.href.startsWith('http') || link.href.startsWith('mailto:');
+                  const label = link.label.replace(/\s*→$/, '');
+                  const more = label !== link.label;
+                  return (
+                    <li key={`${link.label}-${link.href}`}>
+                      {isExternal ? (
+                        <a
+                          href={link.href}
+                          className="sx-foot__link"
+                          {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                        >
+                          {label}
+                        </a>
+                      ) : (
+                        <Link href={link.href} className={cn('sx-foot__link', more && 'sx-foot__link--more')}>
+                          {label}
+                          {more && <span aria-hidden="true"> →</span>}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Bottom bar */}
+        <div className="sx-foot__bar">
+          <p>
             &copy; {copyrightYear} {brandName}. All rights reserved. Technology that solves.
-          </div>
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Link href="/services" style={{ color: '#9CA3AF', textDecoration: 'none' }}>
-              Services
-            </Link>
-            <span style={{ color: '#374151' }}>·</span>
-            <Link href="/solutions" style={{ color: '#9CA3AF', textDecoration: 'none' }}>
-              Solutions
-            </Link>
-            <span style={{ color: '#374151' }}>·</span>
-            <Link href="/work" style={{ color: '#9CA3AF', textDecoration: 'none' }}>
-              Work
-            </Link>
-            <span style={{ color: '#374151' }}>·</span>
-            <Link href="/about" style={{ color: '#9CA3AF', textDecoration: 'none' }}>
-              About
-            </Link>
-            <span style={{ color: '#374151' }}>·</span>
-            <a
-              href="https://www.linkedin.com/company/solvixbit/"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: '#9CA3AF', textDecoration: 'none', transition: 'color 150ms ease' }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#598BFF')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#9CA3AF')}
-            >
-              LinkedIn
-            </a>
-            <span style={{ color: '#374151' }}>·</span>
-            <Link
-              href="/contact"
-              style={{
-                color: '#598BFF',
-                textDecoration: 'none',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>Get in Touch</span>
-              <ArrowRight size={12} className="sb-btn__arrow" />
-            </Link>
-          </div>
+          </p>
+          <ul className="sx-foot__mini">
+            <li><Link href="/services">Services</Link></li>
+            <li><Link href="/solutions">Solutions</Link></li>
+            <li><Link href="/work">Work</Link></li>
+            <li><Link href="/about">About</Link></li>
+            <li><Link href="/contact">Contact</Link></li>
+          </ul>
+          <button type="button" className="sx-foot__top" onClick={toTop}>
+            Back to top
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
-      </Container>
+      </div>
+
+      {/* Oversized wordmark */}
+      <div className="sx-foot__mark" aria-hidden="true">
+        <span>SOLVIXBIT</span>
+      </div>
     </footer>
   );
 };

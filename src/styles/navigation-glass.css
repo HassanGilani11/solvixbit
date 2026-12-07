@@ -22,8 +22,9 @@
 .sb-navbar.sb-liquid > * { pointer-events: auto; }
 .sb-liquid__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* Over the dark homepage the bar floats on top of the hero instead of pushing it down. */
-.sb-navbar.sb-liquid--dark {
+/* Pages that open on a full-bleed stage (homepage, main pages) mark it with
+   [data-nav-overlay]: the bar floats over it instead of pushing it down. */
+html:has([data-nav-overlay]) .sb-navbar.sb-liquid {
   position: fixed;
   left: 0;
   right: 0;

@@ -9,6 +9,9 @@ import '../styles/motion.css';
 import '../styles/components.css';
 import '../styles/chat.css';
 import '../styles/navigation-glass.css';
+import '../styles/experience.css';
+import '../styles/pages.css';
+import '../styles/detail.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.solvixbit.com';
 

@@ -26,7 +26,7 @@ import { PointerFX } from './PointerFX';
  */
 export function HomeExperience() {
   return (
-    <div className="sx-home">
+    <div className="sx-home" data-nav-tone="dark">
       <SilkLoader />
       <HomeMotion />
       <PointerFX />
@@ -55,7 +55,7 @@ function Arrow() {
 /* 01 — HERO ------------------------------------------------------------ */
 function HeroExperience() {
   return (
-    <section className="sx-hero" data-silk-zone="hero" aria-labelledby="sx-hero-title">
+    <section className="sx-hero" data-silk-zone="hero" data-nav-overlay aria-labelledby="sx-hero-title">
       <div className="sx-silk-fallback" aria-hidden="true" />
       <div className="sx-hero__inner sx-wrap">
         <p className="sx-eyebrow sx-hero__eyebrow" data-hero-item>
@@ -257,7 +257,7 @@ function InsightsSection() {
   if (!INSIGHTS.length) return null;
   const [featured, ...rest] = INSIGHTS;
   return (
-    <section className="sx-insights" aria-labelledby="sx-insights-title">
+    <section className="sx-insights" data-nav-tone="light" aria-labelledby="sx-insights-title">
       <div className="sx-wrap">
         <div className="sx-insights__head">
           <div>

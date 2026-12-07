@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { detectMotionTier } from '../../../lib/motion/tier';
 
 const SilkSurface = dynamic(() => import('./SilkSurface'), { ssr: false });
@@ -35,5 +36,8 @@ export function SilkLoader() {
     };
   }, []);
 
-  return mount ? <SilkSurface /> : null;
+  // Rendered at the end of <body>, outside every page's <main>, so the fixed
+  // canvas sits behind all content: transparent sections (heroes, CTA bands)
+  // show the silk, opaque sections and the footer cover it.
+  return mount ? createPortal(<SilkSurface />, document.body) : null;
 }

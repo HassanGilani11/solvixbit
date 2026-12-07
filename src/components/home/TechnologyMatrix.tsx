@@ -6,7 +6,7 @@ import { FadeUp } from '../motion';
 import { ArrowRight } from '../icons';
 import Link from 'next/link';
 
-interface TechItem {
+export interface TechItem {
   name: string;
   role: string;
   brandColor: string;
@@ -14,7 +14,7 @@ interface TechItem {
   tag: string;
 }
 
-interface TechTabCategory {
+export interface TechTabCategory {
   id: string;
   name: string;
   shortName: string;
@@ -26,7 +26,7 @@ interface TechTabCategory {
   techs: TechItem[];
 }
 
-const CATEGORIES: TechTabCategory[] = [
+export const CATEGORIES: TechTabCategory[] = [
   {
     id: 'frontend',
     name: 'Frontend & Modern Web',

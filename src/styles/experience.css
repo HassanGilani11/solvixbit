@@ -43,7 +43,6 @@
   color: var(--sx-text);
   font-family: var(--font-family-body);
   position: relative;
-  isolation: isolate;
 }
 
 .sx-home main {
@@ -1163,4 +1162,145 @@ html.sx-cursor-on [data-silk-zone] button { cursor: none; }
 @media (hover: none), (prefers-reduced-motion: reduce) {
   .sx-cursor-ring,
   .sx-cursor-dot { display: none; }
+}
+
+/* ==========================================================================
+   Main pages (PageHero / PageCTA): same stage as the homepage.
+   The silk canvas lives at the end of <body> (z-index 0). <main> sits above it
+   with a transparent background; the hero and CTA bands are transparent, every
+   other content section is opaque, so the silk only shows where intended.
+   ========================================================================== */
+main:has(> .sx-page-hero) {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+main:has(> .sx-page-hero) > section:not(.sx-page-hero):not(.sx-page-cta):not(.sx-sec) {
+  background-color: #ffffff;
+  position: relative;
+  /* Sections built as a centred column still paint edge to edge. */
+  box-shadow: 0 0 0 100vmax #ffffff;
+  clip-path: inset(0 -100vmax);
+}
+body:has(.sx-page-hero) { background: var(--sx-ink); }
+
+.sx-page-hero,
+.sx-page-cta {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  background: transparent;
+  font-family: var(--font-family-body);
+}
+.sx-page-hero {
+  min-height: min(88svh, 860px);
+  display: flex;
+  align-items: flex-end;
+}
+.sx-page-hero__inner {
+  position: relative;
+  z-index: 1;
+  padding-top: clamp(132px, 18vh, 200px);
+  padding-bottom: clamp(56px, 9vh, 104px);
+}
+.sx-page-hero__title {
+  font-family: var(--font-family-heading);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 5.6vw, 5.25rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  margin: 0 0 clamp(24px, 3vw, 36px);
+  max-width: 19ch;
+  text-wrap: balance;
+  text-shadow: 0 2px 40px rgba(5, 7, 13, 0.55);
+}
+.sx-page-hero__title > span { display: inline-block; }
+.sx-page-hero__title em {
+  font-style: normal;
+  color: var(--sx-blue);
+  text-shadow: none;
+}
+.sx-page-hero__lead {
+  font-size: clamp(1.0625rem, 1.4vw, 1.3125rem);
+  line-height: 1.6;
+  color: var(--sx-text-2);
+  max-width: 44rem;
+  margin: 0 0 16px;
+}
+.sx-page-hero__sublead {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--sx-text-3);
+  max-width: 42rem;
+  margin: 0 0 16px;
+}
+.sx-page-hero__ctas { margin-top: 20px; }
+.sx-page-hero__extra { margin-top: clamp(36px, 5vw, 56px); }
+
+/* Facts strip under a page hero (glass, one row). */
+.sx-facts {
+  list-style: none;
+  margin: 0;
+  padding: 18px 26px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  border-radius: 20px;
+  border: 1px solid var(--sx-glass-border);
+  background: var(--sx-glass-card-bg);
+  box-shadow: var(--sx-glass-highlight);
+  -webkit-backdrop-filter: blur(var(--sx-glass-blur));
+  backdrop-filter: blur(var(--sx-glass-blur));
+}
+.sx-facts li { display: grid; gap: 2px; }
+.sx-facts strong {
+  font-family: var(--font-family-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.sx-facts span { font-size: 0.8125rem; color: var(--sx-text-3); font-weight: 600; }
+
+.sx-page-hero [data-hero-line] { animation: sx-rise 1.2s var(--sx-ease-out-expo) both; }
+.sx-page-hero [data-hero-item] { animation: sx-fade-up 0.9s var(--sx-ease-out-expo) 0.3s both; }
+.sx-page-hero .sx-page-hero__ctas[data-hero-item] { animation-delay: 0.42s; }
+.sx-page-hero .sx-page-hero__extra[data-hero-item] { animation-delay: 0.55s; }
+
+.sx-page-cta {
+  min-height: min(84svh, 820px);
+  display: flex;
+  align-items: center;
+  padding-block: var(--sx-section-y);
+}
+.sx-page-cta__title {
+  font-family: var(--font-family-heading);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 5.6vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  margin: 0 0 28px;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+.sx-page-cta__title em { font-style: normal; color: var(--sx-blue); }
+
+.sx-page-hero a:focus-visible,
+.sx-page-cta a:focus-visible {
+  outline: 2px solid var(--sx-blue);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+@media (max-width: 767.98px) {
+  .sx-page-hero { align-items: center; min-height: 0; }
+  .sx-page-hero__inner { padding-top: 116px; padding-bottom: 64px; }
+  .sx-page-hero__ctas { flex-direction: column; align-items: stretch; }
+  .sx-page-hero__ctas .sx-btn { justify-content: center; }
+  .sx-facts { display: grid; grid-template-columns: 1fr 1fr; padding: 16px 18px; }
+  .sx-page-cta { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-page-hero [data-hero-line],
+  .sx-page-hero [data-hero-item] { animation: none !important; }
 }
