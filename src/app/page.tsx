@@ -1,5 +1,6 @@
-import { HomePage } from '../components/home/HomePage';
+import { HomeExperience } from '../components/experience/HomeExperience';
+import '../styles/experience.css';
 
 export default function Page() {
-  return <HomePage />;
+  return <HomeExperience />;
 }

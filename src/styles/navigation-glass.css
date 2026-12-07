@@ -1,0 +1,300 @@
+/* ==========================================================================
+   Liquid glass navigation (site-wide)
+   CSS-first: a floating translucent pill with a restrained top reflection,
+   a sliding active state and hide-on-scroll. Refraction (SVG displacement in
+   backdrop-filter) is added only on Chromium via html.sb-refraction.
+   Light tone on content pages, dark tone over the homepage stage.
+   ========================================================================== */
+
+.sb-navbar.sb-liquid {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 200);
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding-top: 12px;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none; /* only the pill and menus take input */
+}
+.sb-navbar.sb-liquid > * { pointer-events: auto; }
+.sb-liquid__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Over the dark homepage the bar floats on top of the hero instead of pushing it down. */
+.sb-navbar.sb-liquid--dark {
+  position: fixed;
+  left: 0;
+  right: 0;
+}
+
+.sb-navbar.sb-liquid.is-hidden { transform: translateY(calc(-100% - 16px)); }
+
+.sb-liquid .sb-navbar__inner {
+  position: relative;
+  isolation: isolate;
+  min-height: 64px;
+  padding: 6px 8px 6px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+    0 10px 30px -12px rgba(15, 23, 42, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+}
+/* Restrained reflection along the top edge. */
+.sb-liquid .sb-navbar__inner::before {
+  content: '';
+  position: absolute;
+  inset: 1px 24px auto;
+  height: 45%;
+  border-radius: 999px 999px 60% 60% / 999px 999px 100% 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: -1;
+}
+.sb-liquid.is-scrolled .sb-navbar__inner {
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 14px 40px -14px rgba(15, 23, 42, 0.28);
+}
+
+/* Dark tone */
+.sb-liquid--dark .sb-navbar__inner {
+  background: rgba(12, 16, 30, 0.46);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 16px 40px -18px rgba(0, 0, 0, 0.7);
+}
+.sb-liquid--dark .sb-navbar__inner::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+}
+.sb-liquid--dark.is-scrolled .sb-navbar__inner { background: rgba(10, 14, 26, 0.7); }
+.sb-liquid--dark .sb-navbar__link { color: rgba(255, 255, 255, 0.78); }
+.sb-liquid--dark .sb-navbar__link:hover,
+.sb-liquid--dark .sb-navbar__link.is-current { color: #ffffff; }
+.sb-liquid--dark .sb-desktop-cta {
+  background: #ffffff !important;
+  color: #05070d !important;
+  border-color: #ffffff !important;
+}
+.sb-liquid--dark .sb-mobile-toggle {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  background: transparent !important;
+}
+
+/* Refraction where supported: the content behind the pill bends slightly. */
+html.sb-refraction .sb-liquid .sb-navbar__inner {
+  -webkit-backdrop-filter: url(#sb-liquid-refract) blur(16px) saturate(1.6);
+  backdrop-filter: url(#sb-liquid-refract) blur(16px) saturate(1.6);
+}
+
+/* Links: soft pill on hover, a clear current-page state. */
+.sb-liquid .sb-navbar__nav { gap: 4px; }
+.sb-liquid .sb-navbar__link {
+  position: relative;
+  padding: 10px 14px;
+  border-radius: 999px;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+.sb-liquid .sb-navbar__link:hover { background: rgba(89, 139, 255, 0.1); }
+.sb-liquid--dark .sb-navbar__link:hover { background: rgba(255, 255, 255, 0.08); }
+.sb-liquid .sb-navbar__link.is-current { color: #0b0f19; font-weight: 600; }
+.sb-liquid .sb-navbar__link.is-current::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--color-primary-blue, #598bff);
+}
+.sb-liquid--dark .sb-navbar__link.is-current { color: #ffffff; }
+.sb-liquid .sb-navbar__link:focus-visible,
+.sb-liquid .sb-desktop-cta:focus-visible,
+.sb-liquid .sb-mobile-toggle:focus-visible,
+.sb-liquid a:focus-visible {
+  outline: 2px solid var(--color-primary-blue, #598bff);
+  outline-offset: 2px;
+}
+
+.sb-liquid .sb-desktop-cta,
+.sb-liquid .sb-mobile-toggle { border-radius: 999px !important; min-height: 48px; }
+.sb-liquid .sb-mobile-toggle { min-width: 48px; padding: 0 !important; }
+
+/* Mobile sheet: overlay glass tier, under the pill. */
+.sb-liquid .sb-mobile-menu {
+  margin: 10px 12px 0;
+  border-radius: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: sb-sheet-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sb-liquid .sb-mobile-menu a { min-height: 44px; display: flex; align-items: center; }
+@keyframes sb-sheet-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 767.98px) {
+  .sb-navbar.sb-liquid { padding-top: 8px; }
+  .sb-liquid .sb-navbar__inner { min-height: 56px; padding: 4px 6px 4px 14px; }
+  .sb-liquid .sb-navbar__logo img { height: 34px !important; }
+}
+
+/* No-blur fallback keeps text readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sb-liquid .sb-navbar__inner { background: rgba(255, 255, 255, 0.96); }
+  .sb-liquid--dark .sb-navbar__inner { background: rgba(10, 14, 26, 0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-navbar.sb-liquid { transition: none; }
+  .sb-navbar.sb-liquid.is-hidden { transform: none; }
+  .sb-liquid .sb-mobile-menu { animation: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Dropdown panels: overlay glass tier (same material as the bar, frosted light
+   on every page so long lists stay readable over the dark stage too).
+   -------------------------------------------------------------------------- */
+.sb-liquid .sb-dropdown-menu {
+  top: calc(100% + 10px) !important;
+  border-radius: 22px !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: rgba(255, 255, 255, 0.93) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(1.8);
+  backdrop-filter: blur(32px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 30px 60px -24px rgba(15, 23, 42, 0.35) !important;
+  animation: sb-panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  transform-origin: top left;
+}
+/* Invisible bridge so the pointer can travel from the label to the panel. */
+.sb-liquid .sb-dropdown-menu::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 14px;
+}
+.sb-liquid--dark .sb-dropdown-menu {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 30px 70px -20px rgba(0, 0, 0, 0.75) !important;
+}
+.sb-liquid .sb-dropdown-item {
+  border-radius: 14px !important;
+  min-height: 44px;
+  transition: background-color 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.sb-liquid .sb-dropdown-item:hover,
+.sb-liquid .sb-dropdown-item:focus-visible {
+  background: rgba(89, 139, 255, 0.1) !important;
+  transform: translateX(2px);
+}
+@keyframes sb-panel-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Mobile sheet with expandable groups (touch-first: 48px rows).
+   -------------------------------------------------------------------------- */
+.sb-liquid .sb-mobile-menu {
+  padding: 10px 10px 16px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.94) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 30px 60px -20px rgba(15, 23, 42, 0.4) !important;
+}
+.sb-liquid--dark .sb-mobile-menu { border-color: rgba(255, 255, 255, 0.14) !important; }
+.sb-mnav { display: flex; flex-direction: column; }
+.sb-mnav__group { border-bottom: 1px solid rgba(15, 23, 42, 0.07); }
+.sb-mnav__group:last-child { border-bottom: 0; }
+.sb-mnav__row { display: flex; align-items: center; gap: 4px; }
+.sb-mnav__link {
+  flex: 1;
+  min-height: 52px !important;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-family: var(--font-family-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0b0f19 !important;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
+}
+.sb-mnav__link:active { background: rgba(89, 139, 255, 0.12); }
+.sb-mnav__link.is-current { color: #2f5fd6 !important; }
+.sb-mnav__toggle {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #0b0f19;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
+}
+.sb-mnav__toggle:active { background: rgba(89, 139, 255, 0.12); }
+.sb-mnav__toggle svg { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.sb-mnav__group.is-open .sb-mnav__toggle svg { transform: rotate(180deg); }
+.sb-mnav__toggle:focus-visible,
+.sb-mnav__link:focus-visible,
+.sb-mnav__panel a:focus-visible { outline: 2px solid #598bff; outline-offset: -2px; }
+.sb-mnav__panel { padding: 0 6px 12px; animation: sb-acc-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sb-mnav__panel[hidden] { display: none; }
+.sb-mnav__panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sb-mnav__panel a {
+  min-height: 44px !important;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 0.975rem;
+  font-weight: 500;
+  color: #374151 !important;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sb-mnav__panel a:active,
+.sb-mnav__panel a[aria-current='page'] { background: rgba(89, 139, 255, 0.1); color: #0b0f19 !important; }
+.sb-mnav__panel .sb-mnav__all { color: #2f5fd6 !important; font-weight: 700; gap: 6px; }
+@keyframes sb-acc-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-liquid .sb-dropdown-menu,
+  .sb-mnav__panel { animation: none !important; }
+}
+
+/* Keep the chat launcher out of the way while the mobile menu is open. */
+body:has(#sb-mobile-menu) .sb-chat-launcher {
+  opacity: 0;
+  pointer-events: none;
+}

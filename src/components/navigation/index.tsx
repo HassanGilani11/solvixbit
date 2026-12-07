@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { cn } from '../../lib/utils';
 import { Container } from '../layout';
 import { Logo } from '../brand/Logo';
@@ -35,6 +36,132 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pathname = usePathname() || '/';
+  const isHome = pathname === '/';
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const [mobileSection, setMobileSection] = useState<string | null>(null);
+  const touchOpenRef = useRef<string | null>(null);
+
+  // Touch screens have no hover: the first tap on Services/Solutions/Work opens its
+  // menu, a second tap on the same label follows the link.
+  const touchToggle = (key: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!window.matchMedia('(hover: none)').matches) return;
+    if (touchOpenRef.current !== key) {
+      e.preventDefault();
+      touchOpenRef.current = key;
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+      setActiveDropdown(key);
+    }
+  };
+
+  // Tapping or clicking anywhere outside the bar closes an open menu.
+  useEffect(() => {
+    if (!activeDropdown) {
+      touchOpenRef.current = null;
+      return;
+    }
+    const onDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setActiveDropdown(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [activeDropdown]);
+
+  // Liquid glass: hide on scroll down, return on scroll up (rAF-throttled, passive).
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        setScrolled(y > 8);
+        if (Math.abs(y - lastY) > 6) {
+          setHidden(y > lastY && y > 160);
+          lastY = y;
+        }
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Refraction is only enabled where backdrop-filter accepts an SVG filter (Chromium).
+  useEffect(() => {
+    // Chromium-based browsers (Chrome, Edge, Opera, Samsung Internet) support SVG filters in backdrop-filter.
+    const chromium = /Chrome\//.test(navigator.userAgent);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (chromium && !reduced && CSS.supports('backdrop-filter', 'blur(1px)')) {
+      document.documentElement.classList.add('sb-refraction');
+    }
+  }, []);
+
+  // Close menus on route change.
+  useEffect(() => {
+    setMobileOpen(false);
+    setActiveDropdown(null);
+    setMobileSection(null);
+  }, [pathname]);
+
+  // Mobile sheet: Escape closes, focus is trapped inside, page scroll is locked.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const menu = menuRef.current;
+    const focusables = () =>
+      Array.from(
+        headerRef.current?.querySelectorAll<HTMLElement>('#sb-mobile-menu a, #sb-mobile-menu button, .sb-mobile-toggle') ?? []
+      );
+    focusables().find((el) => menu?.contains(el))?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        toggleRef.current?.focus();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
+  // Keyboard users can open dropdowns by focusing the trigger, and leave them with Escape.
+  const focusProps = (key: string) => ({
+    onFocus: () => handleMouseEnter(key),
+    onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) handleMouseLeave();
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === 'Escape') {
+        setActiveDropdown(null);
+        (e.currentTarget.querySelector('a') as HTMLElement | null)?.focus();
+      }
+    },
+  });
 
   const handleMouseEnter = (menuKey: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -54,18 +181,37 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   return (
-    <header className={cn('sb-navbar sb-glass-nav', className)} onMouseLeave={handleMouseLeave}>
+    <header
+      ref={headerRef}
+      className={cn(
+        'sb-navbar sb-glass-nav sb-liquid',
+        isHome && 'sb-liquid--dark',
+        scrolled && 'is-scrolled',
+        hidden && !mobileOpen && !activeDropdown && 'is-hidden',
+        mobileOpen && 'is-open',
+        className
+      )}
+      onMouseLeave={handleMouseLeave}
+    >
+      {/* Liquid glass refraction map (used only where supported; see .sb-refraction). */}
+      <svg className="sb-liquid__defs" aria-hidden="true" focusable="false" width="0" height="0">
+        <filter id="sb-liquid-refract" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="1" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <Container>
         <div className="sb-navbar__inner">
           <Link
             href="/"
+            aria-label="SOLVIXBIT home"
             style={{
               textDecoration: 'none',
               display: 'inline-flex',
               alignItems: 'center',
             }}
           >
-            <Logo height={48} className="sb-navbar__logo" />
+            <Logo height={48} className="sb-navbar__logo" theme={isHome ? 'dark' : 'light'} />
           </Link>
 
           {/* Desktop Navigation with Dropdowns */}
@@ -74,10 +220,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div
               style={{ position: 'relative' }}
               onMouseEnter={() => handleMouseEnter('services')}
+              {...focusProps('services')}
             >
               <Link
                 href="/services"
-                className={cn('sb-navbar__link', activeDropdown === 'services' && 'sb-navbar__link--active')}
+                className={cn('sb-navbar__link', activeDropdown === 'services' && 'sb-navbar__link--active', isActive('/services') && 'is-current')}
+                aria-current={isActive('/services') ? 'page' : undefined}
+                aria-haspopup="true"
+                aria-expanded={activeDropdown === 'services'}
+                onClick={touchToggle('services')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
                 <span>Services</span>
@@ -154,10 +305,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div
               style={{ position: 'relative' }}
               onMouseEnter={() => handleMouseEnter('solutions')}
+              {...focusProps('solutions')}
             >
               <Link
                 href="/solutions"
-                className={cn('sb-navbar__link', activeDropdown === 'solutions' && 'sb-navbar__link--active')}
+                className={cn('sb-navbar__link', activeDropdown === 'solutions' && 'sb-navbar__link--active', isActive('/solutions') && 'is-current')}
+                aria-current={isActive('/solutions') ? 'page' : undefined}
+                aria-haspopup="true"
+                aria-expanded={activeDropdown === 'solutions'}
+                onClick={touchToggle('solutions')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
                 <span>Solutions</span>
@@ -229,10 +385,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div
               style={{ position: 'relative' }}
               onMouseEnter={() => handleMouseEnter('work')}
+              {...focusProps('work')}
             >
               <Link
                 href="/work"
-                className={cn('sb-navbar__link', activeDropdown === 'work' && 'sb-navbar__link--active')}
+                className={cn('sb-navbar__link', activeDropdown === 'work' && 'sb-navbar__link--active', isActive('/work') && 'is-current')}
+                aria-current={isActive('/work') ? 'page' : undefined}
+                aria-haspopup="true"
+                aria-expanded={activeDropdown === 'work'}
+                onClick={touchToggle('work')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
                 <span>Work</span>
@@ -306,17 +467,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* 4. Insights */}
-            <Link href="/insights" className="sb-navbar__link">
+            <Link href="/insights" className={cn('sb-navbar__link', isActive('/insights') && 'is-current')} aria-current={isActive('/insights') ? 'page' : undefined}>
               Insights
             </Link>
 
             {/* 5. About */}
-            <Link href="/about" className="sb-navbar__link">
+            <Link href="/about" className={cn('sb-navbar__link', isActive('/about') && 'is-current')} aria-current={isActive('/about') ? 'page' : undefined}>
               About
             </Link>
 
             {/* 6. Contact */}
-            <Link href="/contact" className="sb-navbar__link">
+            <Link href="/contact" className={cn('sb-navbar__link', isActive('/contact') && 'is-current')} aria-current={isActive('/contact') ? 'page' : undefined}>
               Contact
             </Link>
           </nav>
@@ -334,13 +495,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             </Link>
 
             <button
+              ref={toggleRef}
               type="button"
-              aria-label="Toggle navigation menu"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
+              aria-controls="sb-mobile-menu"
               onClick={() => setMobileOpen(!mobileOpen)}
               className="sb-btn sb-btn--outline sb-btn--sm sb-mobile-toggle"
             >
-              {mobileOpen ? '✕' : '☰'}
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                {mobileOpen ? (
+                  <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                ) : (
+                  <path d="M3 6h14M3 10h14M3 14h9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                )}
+              </svg>
             </button>
           </div>
         </div>
@@ -349,58 +518,98 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Drawer Menu */}
       {mobileOpen && (
         <div
+          id="sb-mobile-menu"
+          ref={menuRef}
           className="sb-mobile-menu"
-          style={{
-            borderTop: '1px solid #E5E7EB',
-            padding: '24px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px',
-          }}
         >
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <Link
-              href="/services"
-              onClick={() => setMobileOpen(false)}
-              style={{ fontSize: '1.1rem', fontWeight: 700, color: '#000000', textDecoration: 'none', padding: '6px 0' }}
-            >
-              Services
-            </Link>
-            <Link
-              href="/solutions"
-              onClick={() => setMobileOpen(false)}
-              style={{ fontSize: '1.1rem', fontWeight: 700, color: '#000000', textDecoration: 'none', padding: '6px 0' }}
-            >
-              Solutions
-            </Link>
-            <Link
-              href="/work"
-              onClick={() => setMobileOpen(false)}
-              style={{ fontSize: '1.1rem', fontWeight: 700, color: '#000000', textDecoration: 'none', padding: '6px 0' }}
-            >
-              Case Studies
-            </Link>
-            <Link
-              href="/insights"
-              onClick={() => setMobileOpen(false)}
-              style={{ fontSize: '1.1rem', fontWeight: 700, color: '#000000', textDecoration: 'none', padding: '6px 0' }}
-            >
-              Insights &amp; Blog
-            </Link>
-            <Link
-              href="/about"
-              onClick={() => setMobileOpen(false)}
-              style={{ fontSize: '1.1rem', fontWeight: 700, color: '#000000', textDecoration: 'none', padding: '6px 0' }}
-            >
-              About
-            </Link>
-            <Link
-              href="/contact"
-              onClick={() => setMobileOpen(false)}
-              style={{ fontSize: '1.1rem', fontWeight: 700, color: '#000000', textDecoration: 'none', padding: '6px 0' }}
-            >
-              Contact
-            </Link>
+          <nav aria-label="Mobile navigation" className="sb-mnav">
+            {[
+              {
+                key: 'services',
+                label: 'Services',
+                href: '/services',
+                all: 'All 9 services',
+                items: servicesData.map((x) => ({ label: x.title, href: `/services/${x.slug}` })),
+              },
+              {
+                key: 'solutions',
+                label: 'Solutions',
+                href: '/solutions',
+                all: 'All 10 solutions',
+                items: solutionsData.map((x) => ({ label: x.title, href: `/solutions/${x.slug}` })),
+              },
+              {
+                key: 'work',
+                label: 'Work',
+                href: '/work',
+                all: 'All concept work',
+                items: caseStudiesData.map((x) => ({ label: x.title, href: `/work/${x.slug}` })),
+              },
+            ].map((group) => {
+              const open = mobileSection === group.key;
+              return (
+                <div key={group.key} className={cn('sb-mnav__group', open && 'is-open')}>
+                  <div className="sb-mnav__row">
+                    <Link
+                      href={group.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={cn('sb-mnav__link', isActive(group.href) && 'is-current')}
+                      aria-current={isActive(group.href) ? 'page' : undefined}
+                    >
+                      {group.label}
+                    </Link>
+                    <button
+                      type="button"
+                      className="sb-mnav__toggle"
+                      aria-expanded={open}
+                      aria-controls={`sb-mnav-${group.key}`}
+                      aria-label={`${open ? 'Hide' : 'Show'} ${group.label} pages`}
+                      onClick={() => setMobileSection(open ? null : group.key)}
+                    >
+                      <ChevronDown size={16} />
+                    </button>
+                  </div>
+                  <div id={`sb-mnav-${group.key}`} className="sb-mnav__panel" hidden={!open}>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            aria-current={pathname === item.href ? 'page' : undefined}
+                          >
+                            {item.label}
+                          </Link>
+                        </li>
+                      ))}
+                      <li>
+                        <Link href={group.href} onClick={() => setMobileOpen(false)} className="sb-mnav__all">
+                          {group.all} <ArrowRight size={14} />
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              );
+            })}
+            {[
+              { label: 'Insights & Blog', href: '/insights' },
+              { label: 'About', href: '/about' },
+              { label: 'Contact', href: '/contact' },
+            ].map((l) => (
+              <div key={l.href} className="sb-mnav__group">
+                <div className="sb-mnav__row">
+                  <Link
+                    href={l.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn('sb-mnav__link', isActive(l.href) && 'is-current')}
+                    aria-current={isActive(l.href) ? 'page' : undefined}
+                  >
+                    {l.label}
+                  </Link>
+                </div>
+              </div>
+            ))}
           </nav>
           <Link
             href="/start-a-project"
@@ -467,7 +676,7 @@ const defaultFooterColumns: FooterColumn[] = [
       { label: 'Insights & Blog', href: '/insights' },
       { label: 'Where to Start with AI', href: '/insights/where-should-your-business-start-with-ai-automation' },
       { label: 'MVP to Scalable SaaS', href: '/insights/from-mvp-to-scalable-saas-what-to-build-first' },
-      { label: 'Selected Client Work', href: '/work' },
+      { label: 'Concept Work', href: '/work' },
       { label: 'About SOLVIXBIT', href: '/about' },
     ],
   },
@@ -536,7 +745,7 @@ export const Footer: React.FC<FooterProps> = ({
                 href="https://www.linkedin.com/company/solvixbit/"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Connect with SOLVIXBIT on LinkedIn"
+                aria-label="Connect on LinkedIn: SOLVIXBIT company page (opens in a new tab)"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

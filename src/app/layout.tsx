@@ -3,10 +3,12 @@ import type { Metadata, Viewport } from 'next';
 import { StructuredData } from '../components/seo/StructuredData';
 import { Navbar, Footer } from '../components/navigation';
 import { ChatWidget } from '../components/chat';
+import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/motion.css';
 import '../styles/components.css';
 import '../styles/chat.css';
+import '../styles/navigation-glass.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.solvixbit.com';
 
@@ -113,12 +115,9 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        {/* Self-hosted brand fonts (see styles/fonts.css). Preload the two faces used above the fold. */}
+        <link rel="preload" href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <StructuredData />
       </head>
       <body suppressHydrationWarning style={{ margin: 0, padding: 0, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>

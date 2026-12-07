@@ -366,7 +366,7 @@ export const ChatWidget: React.FC = () => {
           type="button"
           className="sb-chat-launcher"
           onClick={() => setIsOpen(true)}
-          aria-label="Ask Solvixbit AI Solutions Architect"
+          aria-label="Ask AI Architect: chat with the SOLVIXBIT solutions assistant"
         >
           <span className="sb-chat-launcher__beacon" />
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#598BFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

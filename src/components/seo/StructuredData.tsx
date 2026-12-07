@@ -13,7 +13,8 @@ export const StructuredData: React.FC<StructuredDataProps> = () => {
     name: 'SOLVIXBIT',
     alternateName: 'Solvixbit Technologies',
     url: baseUrl,
-    logo: `${baseUrl}/assets/logo.png`,
+    logo: `${baseUrl}/brand/solvixbit-horizontal-black-logo.png`,
+    image: `${baseUrl}/og-image.jpg`,
     slogan: 'Technology That Solves.',
     description:
       'SOLVIXBIT is a technology solutions company helping businesses build, automate and scale through software engineering, AI, SaaS, ecommerce, mobile applications and digital transformation.',
@@ -23,7 +24,6 @@ export const StructuredData: React.FC<StructuredDataProps> = () => {
     },
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: '+1-800-555-7658',
       contactType: 'sales',
       email: 'hello@solvixbit.com',
       availableLanguage: ['English'],
@@ -50,11 +50,6 @@ export const StructuredData: React.FC<StructuredDataProps> = () => {
     '@type': 'WebSite',
     name: 'SOLVIXBIT',
     url: baseUrl,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${baseUrl}/search?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
   };
 
   return (
